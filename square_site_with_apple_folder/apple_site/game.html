@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tuft Studio — Design Your Rug</title>
+  <meta name="description" content="Paint and plan a custom tufted rug. Grid-based canvas, color palette, undo/redo, export to PNG, background stencil, quote email." />
+  <style>
+    :root{
+      --bg:#0b0b0c; --panel:#121214; --muted:#1b1b1e; --text:#e9e9ee; --sub:#b7b7c2; --acc:#d4af37; --acc-2:#f6e27a; --border:#242429; --shadow: 0 10px 30px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.25);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; background:#0b0b0c; color:var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"}
+    .app{display:grid; grid-template-rows:64px 1fr; height:100vh}
+    header{display:flex; align-items:center; gap:14px; padding:10px 14px; border-bottom:1px solid var(--border); background:linear-gradient(180deg, rgba(212,175,55,.08), transparent 70%)}
+    .brand{display:flex; align-items:center; gap:10px; font-weight:700}
+    .brand .dot{width:12px;height:12px;border-radius:999px;background:var(--acc); box-shadow:0 0 0 6px rgba(212,175,55,.15)}
+    .spacer{flex:1}
+    .toolbar{display:flex; gap:8px; flex-wrap:wrap}
+    button{background:var(--muted); border:1px solid var(--border); color:var(--text); padding:10px 12px; border-radius:10px; cursor:pointer}
+    button.primary{background:linear-gradient(180deg, rgba(212,175,55,.22), rgba(212,175,55,.12)); border-color:#4b431e}
+
+    .main{display:grid; grid-template-columns: 320px 1fr; min-height:0}
+    aside{border-right:1px solid var(--border); padding:16px; background:#121214; overflow:auto}
+    .group{border:1px solid var(--border); border-radius:16px; padding:14px; margin-bottom:14px; background:rgba(255,255,255,.02); box-shadow: var(--shadow)}
+    .group h3{margin:0 0 10px 0; font-size:13px; letter-spacing:.35px; color:var(--acc-2); text-transform:uppercase}
+    .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    .seg{display:flex; background:var(--muted); border:1px solid var(--border); border-radius:12px; overflow:hidden}
+    .seg button{border-radius:0; box-shadow:none; background:transparent; border:0; padding:10px 12px}
+    .seg button[aria-pressed="true"]{background:rgba(212,175,55,.18)}
+    .slider{display:grid; grid-template-columns: 1fr 60px; gap:10px; align-items:center}
+    .slider input[type="range"]{width:100%}
+    .slider output{background:var(--muted); border:1px solid var(--border); padding:6px 8px; border-radius:10px; text-align:center; min-width:58px}
+    .palette{display:grid; grid-template-columns: repeat(8, 1fr); gap:8px}
+    .swatch{width:28px; height:28px; border-radius:8px; border:1px solid var(--border); cursor:pointer}
+    .swatch[aria-selected="true"]{outline:2px solid var(--acc); outline-offset:2px}
+
+    .canvas-wrap{position:relative; background:#111; display:grid; place-items:center; overflow:hidden}
+    canvas{background:#141416; border-radius:18px; box-shadow: var(--shadow); image-rendering: pixelated;}
+    .hud{position:absolute; top:12px; left:12px; display:flex; gap:8px; pointer-events:none}
+    .pill{pointer-events:auto; background:rgba(0,0,0,.55); border:1px solid var(--border); padding:8px 10px; border-radius:999px; font-size:12px}
+    .kbd{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; background:#000; border:1px solid var(--border); padding:2px 6px; border-radius:6px}
+    .hint{color:var(--sub); font-size:12px}
+    footer{position:absolute; bottom:8px; left:12px; right:12px; display:flex; justify-content:space-between; color:var(--sub); font-size:12px}
+    .file{display:inline-block; padding:9px 12px; border:1px dashed var(--border); border-radius:12px; cursor:pointer}
+    input[type="file"]{display:none}
+    .link{color:var(--acc)}
+    .toast{position:fixed; right:16px; bottom:16px; background:rgba(0,0,0,.7); border:1px solid var(--border); padding:10px 14px; border-radius:14px; font-weight:600; box-shadow: var(--shadow)}
+    @media (max-width: 980px){ .main{grid-template-columns: 1fr} aside{order:2} .canvas-wrap{order:1} }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><span class="dot"></span><span class="name">Tuft Studio</span><span class="hint">— plan your custom rug in-browser</span></div>
+    <div class="spacer"></div>
+    <div class="toolbar" role="toolbar" aria-label="Global">
+      <button id="newBtn" class="" title="New / Reset (N)">New</button>
+      <button id="saveBtn" class="" title="Save to browser (Ctrl/Cmd+S)">Save</button>
+      <button id="loadBtn" class="" title="Load from browser">Load</button>
+      <button id="exportBtn" class="primary" title="Export PNG (E)">Export PNG</button>
+      <button id="emailBtn" class="" title="Compose request email">Request Email</button>
+      <label class="file" title="Import background/reference image (for tracing)"><input id="bgFile" type="file" accept="image/*">Import Stencil</label>
+      <button id="helpBtn" class="" title="Keyboard Shortcuts (H)">Help</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside>
+      <div class="group" id="tools">
+        <h3>Tools</h3>
+        <div class="seg" role="tablist" aria-label="Tools">
+          <button data-tool="brush" aria-pressed="true" title="Brush (B)">Brush</button>
+          <button data-tool="eraser" aria-pressed="false" title="Eraser (E)">Eraser</button>
+          <button data-tool="picker" aria-pressed="false" title="Eyedropper (I)">Pick</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label class="row" style="gap:8px"><input id="snap" type="checkbox" checked /> Snap to grid</label>
+        </div>
+        <div class="slider" style="margin-top:10px">
+          <label>Brush size</label>
+          <output id="brushSizeOut">16</output>
+          <input id="brushSize" type="range" min="1" max="64" value="16" />
+        </div>
+        <div class="slider" style="margin-top:10px">
+          <label>Pile depth</label>
+          <output id="pileOut">55%</output>
+          <input id="pile" type="range" min="0" max="100" value="55" />
+        </div>
+      </div>
+
+      <div class="group" id="rugFX">
+        <h3>Rug Style</h3>
+        <div class="row"><label class="row" style="gap:8px"><input id="realism" type="checkbox" checked /> Rug realism</label><label class="row" style="gap:8px"><input id="outlines" type="checkbox" checked /> Yarn outlines</label></div>
+        <div class="slider" style="margin-top:10px">
+          <label>Fiber density</label>
+          <output id="fiberOut">6</output>
+          <input id="fibers" type="range" min="0" max="12" value="6" />
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Color</h3>
+        <div class="row">
+          <input id="color" type="color" value="#d4af37" title="Pick color" />
+          <button id="addSwatch" class="" title="Add swatch">Add</button>
+        </div>
+        <div id="palette" class="palette" style="margin-top:10px"></div>
+      </div>
+
+      <div class="group">
+        <h3>Grid & Zoom</h3>
+        <div class="slider">
+          <label>Zoom</label>
+          <output id="zoomOut">100%</output>
+          <input id="zoom" type="range" min="25" max="400" value="100" />
+        </div>
+        <div class="slider" style="margin-top:10px">
+          <label>Grid size (pixels)</label>
+          <output id="gridSizeOut">96×96</output>
+          <input id="gridSize" type="range" min="32" max="384" value="96" />
+        </div>
+        <div class="slider" style="margin-top:10px">
+          <label>Grid lines</label>
+          <output id="gridAlphaOut">30%</output>
+          <input id="gridAlpha" type="range" min="0" max="100" value="30" />
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Rug Size & Presets</h3>
+        <div class="row">
+          <label>Units
+            <select id="units">
+              <option value="in" selected>inches</option>
+              <option value="cm">cm</option>
+            </select>
+          </label>
+          <label>Width <input id="rugW" type="number" min="1" value="24" style="width:80px"></label>
+          <label>Height <input id="rugH" type="number" min="1" value="36" style="width:80px"></label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <label>Detail (cells per inch)<input id="cpi" type="number" min="2" max="32" value="10" style="width:90px"></label>
+          <button id="applySize">Apply</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="preset" data-w="18" data-h="18">18×18 in</button>
+          <button class="preset" data-w="24" data-h="36">24×36 in</button>
+          <button class="preset" data-w="36" data-h="48">36×48 in</button>
+        </div>
+        <p class="hint" style="margin-top:6px">Applies only to grid density & metadata (for email). Choose a higher CPI for more detail.</p>
+      </div>
+
+      <div class="group">
+        <h3>Reference Stencil</h3>
+        <div class="slider">
+          <label>Opacity</label>
+          <output id="bgOpacityOut">40%</output>
+          <input id="bgOpacity" type="range" min="0" max="100" value="40" />
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="clearBg" class="">Remove image</button>
+        </div>
+        <p class="hint" style="margin-top:8px">Import a photo or logo, lower opacity, then trace with the brush.</p>
+      </div>
+
+    </aside>
+
+    <div class="canvas-wrap" id="stage">
+      <canvas id="canvas" width="1100" height="1100" aria-label="Rug design canvas"></canvas>
+      <canvas id="overlay" class="ghost" width="1100" height="1100" aria-hidden="true"></canvas>
+      <div class="hud">
+        <div class="pill">Tool: <strong id="toolLabel">Brush</strong></div>
+        <div class="pill">Color: <span id="colorLabel" class="kbd">#d4af37</span></div>
+        <div class="pill">Cells: <span id="cellsLabel">96×96</span></div>
+      </div>
+      <footer>
+        <div>
+          <span class="kbd">B</span> brush · <span class="kbd">E</span> eraser · <span class="kbd">I</span> pick · <span class="kbd">G</span> grid · <span class="kbd">H</span> help · <span class="kbd">Ctrl/Cmd+Z</span> undo · <span class="kbd">Y/Shift+Z</span> redo · <span class="kbd">Space</span> pan · <span class="kbd">Ctrl/Cmd + Wheel</span> zoom
+        </div>
+        <div>
+          <a class="link" href="https://letsgeauxcreate.etsy.com" target="_blank" rel="noopener">Order on Etsy</a>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" style="display:none"></div>
+
+<script>
+(() => {
+  // --- Core state -----------------------------------------------------------
+  const canvas = document.getElementById('canvas');
+  const overlay = document.getElementById('overlay');
+  const ctx = canvas.getContext('2d');
+  const octx = overlay.getContext('2d');
+  const stage = document.getElementById('stage');
+
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  const toast = (msg) => { const t = document.getElementById('toast'); t.textContent = msg; t.style.display='block'; clearTimeout(t._to); t._to=setTimeout(()=> t.style.display='none', 2000); };
+
+  const DEFAULTS = { cols: 96, rows: 96, zoom: 1, gridAlpha: .3, brushSize: 16, pile: .55, snap: true, realism: true, fibers: 6, outlines: true };
+
+  const state = {
+    cols: DEFAULTS.cols,
+    rows: DEFAULTS.rows,
+    cells: new Uint32Array(DEFAULTS.cols * DEFAULTS.rows),
+    zoom: DEFAULTS.zoom,
+    gridAlpha: DEFAULTS.gridAlpha,
+    brushSize: DEFAULTS.brushSize,
+    pile: DEFAULTS.pile,
+    snap: DEFAULTS.snap,
+    realism: DEFAULTS.realism,
+    fibers: DEFAULTS.fibers,
+    outlines: DEFAULTS.outlines,
+    tool: 'brush',
+    color: 0xffd4af37,
+    panX: 0, panY: 0,
+    isPanning: false,
+    bg: { img:null, opacity:.4, scale:1, offX:0, offY:0 },
+    isPointerDown: false,
+    lastPainted: new Set(),
+    undo: [], redo: [],
+    // Rug metadata
+    rug: { units:'in', w:24, h:36, cpi:10 }
+  };
+
+  const START_COLORS = ['#000000','#222222','#666666','#9aa0a6','#ffffff','#d4af37','#f6e27a','#f9f871','#f28b82','#fbbc04','#fff475','#ccff90','#a7ffeb','#cbf0f8','#aecbfa','#d7aefb','#b5651d','#6b4226','#3d2618','#8b4513','#ffdead','#c0c0c0'];
+
+  const clamp = (v,min,max)=> v<min?min: v>max?max: v;
+  const idx = (x,y)=> y*state.cols + x;
+  const inBounds = (x,y)=> x>=0 && y>=0 && x<state.cols && y<state.rows;
+
+  const hexToArgb = (hex) => { const h = hex.replace('#',''); let r,g,b; if(h.length===3){ r=parseInt(h[0]+h[0],16); g=parseInt(h[1]+h[1],16); b=parseInt(h[2]+h[2],16); } else { r=parseInt(h.slice(0,2),16); g=parseInt(h.slice(2,4),16); b=parseInt(h.slice(4,6),16); } return (0xff<<24) | (r<<16) | (g<<8) | b; };
+  const argbToCss = (argb) => { const a = (argb>>>24)&255, r=(argb>>>16)&255, g=(argb>>>8)&255, b=argb&255; return a===255? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${(a/255).toFixed(3)})`; };
+  const cssFromArgb = (argb) => { const r=(argb>>>16)&255, g=(argb>>>8)&255, b=argb&255; return `#${[r,g,b].map(v=> v.toString(16).padStart(2,'0')).join('')}`; };
+
+  function resizeCanvasToDisplaySize(cvs){ const dpr = Math.max(1, window.devicePixelRatio || 1); const rect = stage.getBoundingClientRect(); const size = Math.min(rect.width, rect.height) - 24; const logical = Math.max(480, Math.min(1400, Math.floor(size))); const needW = Math.floor(logical*dpr); const needH = Math.floor(logical*dpr); if(cvs.width !== needW || cvs.height !== needH){ cvs.width = needW; cvs.height = needH; cvs.style.width = logical+'px'; cvs.style.height = logical+'px'; } }
+  function fitAndRender(){ resizeCanvasToDisplaySize(canvas); resizeCanvasToDisplaySize(overlay); renderAll(); }
+
+  // Deterministic tiny hash
+  function h32(a, b){ let n = (a*374761393 ^ b*668265263) >>> 0; n = (n ^ (n >>> 13)) * 1274126177 >>> 0; n = (n ^ (n >>> 16)) >>> 0; return n; }
+
+  // --- Rendering ------------------------------------------------------------
+  function renderAll(){
+    const {cols, rows, zoom, panX, panY, gridAlpha, pile, realism, fibers, outlines} = state;
+    const w = canvas.width, h = canvas.height;
+    ctx.save(); ctx.clearRect(0,0,w,h);
+
+    const cell = Math.max(3, Math.floor(Math.min(w, h) / Math.max(cols, rows) * zoom));
+    const gridW = cell*cols, gridH = cell*rows;
+    const offX = Math.floor((w - gridW)/2 + panX), offY = Math.floor((h - gridH)/2 + panY);
+
+    // Background stencil
+    if(state.bg.img){ const img = state.bg.img; const s = state.bg.scale; ctx.save(); ctx.globalAlpha = state.bg.opacity; ctx.imageSmoothingEnabled = true; ctx.drawImage(img, offX + state.bg.offX, offY + state.bg.offY, img.naturalWidth*s, img.naturalHeight*s); ctx.restore(); }
+
+    // Cells
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    for(let y=0;y<rows;y++){
+      for(let x=0;x<cols;x++){
+        const a = state.cells[idx(x,y)]; if(a===0) continue;
+        const px = offX + x*cell, py = offY + y*cell;
+        // base tuft
+        ctx.fillStyle = argbToCss(a); ctx.fillRect(px, py, cell, cell);
+        // pile shading
+        if(state.pile>0){ ctx.fillStyle = `rgba(0,0,0,${(0.14*state.pile).toFixed(3)})`; ctx.fillRect(px, py + Math.floor(cell*0.55), cell, Math.ceil(cell*0.45)); ctx.fillStyle = `rgba(255,255,255,${(0.10*state.pile).toFixed(3)})`; ctx.fillRect(px, py, cell, Math.ceil(cell*0.18)); }
+        // fibers
+        if(realism && cell>=6 && fibers>0){ const n = Math.round(fibers * (cell/24)); const seed = h32(x,y); const rnd = (i)=> ((h32(seed, i)%10000)/10000); const lighten = (col, amt)=>{ const r=(col>>>16)&255,g=(col>>>8)&255,b=col&255; return `rgb(${Math.min(255,r+amt)},${Math.min(255,g+amt)},${Math.min(255,b+amt)})`; }; const darken  = (col, amt)=>{ const r=(col>>>16)&255,g=(col>>>8)&255,b=col&255; return `rgb(${Math.max(0,r-amt)},${Math.max(0,g-amt)},${Math.max(0,b-amt)})`; }; for(let i=0;i<n;i++){ const u = rnd(i)-0.5, v = rnd(i+1)-0.5; const cx = px + Math.floor((u*0.9 + 0.5)*cell); const cy = py + Math.floor((v*0.9 + 0.5)*cell); const len = Math.max(2, Math.round(cell*0.25 + rnd(i+2)*cell*0.15)); const angle = (Math.PI/8) + rnd(i+3)*Math.PI/12; const dx = Math.cos(angle)*len, dy = Math.sin(angle)*len; ctx.globalAlpha = 0.45 + rnd(i+4)*0.25; ctx.lineWidth = Math.max(1, Math.round(cell*0.06)); ctx.strokeStyle = rnd(i+5)>.5 ? lighten(a, 18) : darken(a, 18); ctx.beginPath(); ctx.moveTo(cx - dx*0.4, cy - dy*0.4); ctx.lineTo(cx + dx*0.6, cy + dy*0.6); ctx.stroke(); } ctx.globalAlpha = 1; }
+      }
+    }
+    ctx.restore();
+
+    // Yarn outlines between colors
+    if(state.outlines){ ctx.save(); ctx.globalAlpha = 0.18; ctx.strokeStyle = '#000'; ctx.lineWidth = 1; for(let y=0;y<rows;y++){ for(let x=0;x<cols;x++){ const here = state.cells[idx(x,y)]; if(here===0) continue; if(x<cols-1){ const right = state.cells[idx(x+1,y)]; if(right!==here){ ctx.beginPath(); ctx.moveTo(offX+(x+1)*cell+.5, offY+y*cell); ctx.lineTo(offX+(x+1)*cell+.5, offY+(y+1)*cell); ctx.stroke(); }} if(y<rows-1){ const down = state.cells[idx(x,y+1)]; if(down!==here){ ctx.beginPath(); ctx.moveTo(offX+x*cell, offY+(y+1)*cell+.5); ctx.lineTo(offX+(x+1)*cell, offY+(y+1)*cell+.5); ctx.stroke(); }} } } ctx.restore(); }
+
+    // Grid
+    if(gridAlpha>0){ ctx.save(); ctx.globalAlpha = gridAlpha; ctx.strokeStyle = '#444'; ctx.lineWidth = 1; for(let gx=0; gx<=cols; gx++){ const X = Math.round(offX + gx*cell)+.5; ctx.beginPath(); ctx.moveTo(X, offY+.5); ctx.lineTo(X, offY + rows*cell + .5); ctx.stroke(); } for(let gy=0; gy<=rows; gy++){ const Y = Math.round(offX + 0 + gy*cell)+.5; ctx.beginPath(); ctx.moveTo(offX+.5, Y); ctx.lineTo(offX + cols*cell + .5, Y); ctx.stroke(); } ctx.restore(); }
+
+    // Overlay + HUD
+    octx.clearRect(0,0,overlay.width, overlay.height);
+    $('#cellsLabel').textContent = `${cols}×${rows}`;
+  }
+
+  function drawGhostCell(cx, cy){ const w = overlay.width, h = overlay.height; octx.clearRect(0,0,w,h); const cell = Math.floor(Math.min(w, h) / Math.max(state.cols, state.rows) * state.zoom); const gridW = cell*state.cols, gridH = cell*state.rows; const offX = Math.floor((w - gridW)/2 + state.panX), offY = Math.floor((h - gridH)/2 + state.panY); const radius = Math.max(1, Math.floor(state.brushSize / (100/state.cols))); const px = offX + cx*cell; const py = offY + cy*cell; octx.save(); octx.globalAlpha = .35; octx.fillStyle = argbToCss(state.tool==='eraser'?0xff000000: state.color); const r = Math.max(1, Math.round((radius*cell))); octx.beginPath(); octx.arc(px + cell/2, py + cell/2, r/2, 0, Math.PI*2); octx.fill(); octx.restore(); }
+
+  // --- Painting -------------------------------------------------------------
+  function setCell(x,y, argb){ if(!inBounds(x,y)) return false; const i = idx(x,y); const before = state.cells[i]; if(before === argb) return false; state.cells[i] = argb; return {i, before, after: argb}; }
+  function beginStroke(){ state.lastPainted.clear(); state.currentStroke = { indices: [], before: [], after: [] }; }
+  function commitStroke(){ const s = state.currentStroke; if(!s || s.indices.length===0){ state.currentStroke=null; return; } state.undo.push({ indices: Uint32Array.from(s.indices), before: Uint32Array.from(s.before), after: Uint32Array.from(s.after) }); if(state.undo.length>200) state.undo.shift(); state.redo = []; state.currentStroke=null; }
+  function paintAt(cellX, cellY){ const radius = Math.max(1, Math.round(state.brushSize * state.cols / 100)); for(let y = cellY - radius; y<= cellY + radius; y++){ for(let x = cellX - radius; x<= cellX + radius; x++){ const dx = x - cellX, dy = y - cellY; if(dx*dx + dy*dy > radius*radius) continue; if(!inBounds(x,y)) continue; const key = y*state.cols + x; if(state.lastPainted.has(key)) continue; const result = setCell(x,y, state.tool==='eraser' ? 0 : state.color); if(result){ state.lastPainted.add(key); state.currentStroke.indices.push(result.i); state.currentStroke.before.push(result.before); state.currentStroke.after.push(result.after); } } } renderAll(); }
+  function pickAt(cellX, cellY){ if(!inBounds(cellX, cellY)) return; const c = state.cells[idx(cellX, cellY)]; if(c!==0){ setColor(c); } }
+
+  function screenToCell(clientX, clientY){ const rect = canvas.getBoundingClientRect(); const x = clientX - rect.left; const y = clientY - rect.top; const w = canvas.width, h = canvas.height; const dpr = Math.max(1, window.devicePixelRatio||1); const px = x * dpr; const py = y * dpr; const cell = Math.floor(Math.min(w, h) / Math.max(state.cols, state.rows) * state.zoom); const gridW = cell*state.cols, gridH = cell*state.rows; const offX = Math.floor((w - gridW)/2 + state.panX), offY = Math.floor((h - gridH)/2 + state.panY); const gx = Math.floor((px - offX) / cell); const gy = Math.floor((py - offY) / cell); return {gx, gy, cell, offX, offY}; }
+
+  function onPointerDown(e){ if(e.button===1 || (e.button===0 && e.pointerType==='mouse' && e.altKey) ) return; const isSpace = e.buttons===1 && (keys.space || e.button===1); if(isSpace){ state.isPanning = true; state.panStart = {x:e.clientX, y:e.clientY, panX:state.panX, panY:state.panY}; return; } state.isPointerDown = true; beginStroke(); const {gx, gy} = screenToCell(e.clientX, e.clientY); if(state.tool==='picker'){ pickAt(gx, gy); state.isPointerDown=false; return; } paintAt(gx, gy); drawGhostCell(gx, gy); }
+  function onPointerMove(e){ const data = screenToCell(e.clientX, e.clientY); if(state.isPanning && state.panStart){ const dpr = Math.max(1, window.devicePixelRatio||1); state.panX = state.panStart.panX + (e.clientX - state.panStart.x) * dpr; state.panY = state.panStart.panY + (e.clientY - state.panStart.y) * dpr; renderAll(); return; } if(!data) return; const {gx, gy} = data; if(inBounds(gx, gy)) drawGhostCell(gx, gy); else octx.clearRect(0,0,overlay.width, overlay.height); if(state.isPointerDown && (state.tool==='brush' || state.tool==='eraser')) paintAt(gx, gy); }
+  function onPointerUp(){ if(state.isPanning){state.isPanning=false; return;} if(!state.isPointerDown) return; state.isPointerDown=false; commitStroke(); }
+
+  canvas.addEventListener('pointerdown', onPointerDown);
+  overlay.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+
+  // Wheel zoom
+  stage.addEventListener('wheel', (e)=>{ if(e.ctrlKey || e.metaKey){ e.preventDefault(); const delta = Math.sign(e.deltaY); setZoom(clamp(state.zoom + (delta>0?-0.05:0.05), .25, 4)); } }, {passive:false});
+
+  // Keyboard
+  const keys = { space:false };
+  window.addEventListener('keydown', (e)=>{ if(e.code==='Space'){ keys.space=true; } if(e.key==='b' || e.key==='B'){ setTool('brush'); } if(e.key==='e' || e.key==='E'){ setTool('eraser'); } if(e.key==='i' || e.key==='I'){ setTool('picker'); } if(e.key==='g' || e.key==='G'){ setGridAlpha(state.gridAlpha>0?0:.3); $('#gridAlpha').value = Math.round(state.gridAlpha*100); $('#gridAlphaOut').textContent = `${Math.round(state.gridAlpha*100)}%`; } if(e.key==='h' || e.key==='H'){ showHelp(); } if(e.key==='n' || e.key==='N'){ newProject(); } if(e.key==='e' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); exportPNG(); } if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); saveProject(); } if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); if(e.shiftKey){ redo(); } else { undo(); } } if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); } });
+  window.addEventListener('keyup', (e)=>{ if(e.code==='Space'){ keys.space=false; } });
+
+  // --- Controls -------------------------------------------------------------
+  function setTool(tool){ state.tool=tool; $$('#tools .seg button').forEach(b=> b.setAttribute('aria-pressed', String(b.dataset.tool===tool))); $('#toolLabel').textContent = tool.charAt(0).toUpperCase()+tool.slice(1); }
+  $$('#tools .seg button').forEach(b=> b.addEventListener('click', ()=> setTool(b.dataset.tool)));
+  function setBrushSize(v){ state.brushSize = +v; $('#brushSizeOut').textContent = v; }
+  function setPile(v){ state.pile = (+v)/100; $('#pileOut').textContent = `${v}%`; renderAll(); }
+  function setGridAlpha(v){ state.gridAlpha = v; renderAll(); }
+  function setZoom(z){ state.zoom = clamp(z,.25,4); $('#zoomOut').textContent = `${Math.round(state.zoom*100)}%`; renderAll(); }
+  function setGridSize(n){ n = clamp(+n, 32, 384); const old = {cols: state.cols, rows: state.rows, cells: state.cells}; const cells = new Uint32Array(n*n); const minCols = Math.min(old.cols, n); const minRows = Math.min(old.rows, n); for(let y=0;y<minRows;y++) for(let x=0;x<minCols;x++){ cells[y*n + x] = old.cells[y*old.cols + x]; } state.cols = n; state.rows = n; state.cells = cells; $('#gridSizeOut').textContent = `${n}×${n}`; renderAll(); toast(`Grid resized to ${n}×${n}`); }
+
+  $('#brushSize').addEventListener('input', (e)=> setBrushSize(e.target.value));
+  $('#pile').addEventListener('input', (e)=> setPile(e.target.value));
+  $('#gridAlpha').addEventListener('input', (e)=> { $('#gridAlphaOut').textContent = `${e.target.value}%`; setGridAlpha(+e.target.value/100); });
+  $('#zoom').addEventListener('input', (e)=> setZoom(+e.target.value/100));
+  $('#gridSize').addEventListener('input', (e)=> setGridSize(e.target.value));
+  $('#snap').addEventListener('change', (e)=> { state.snap = e.target.checked; });
+
+  // Palette
+  $('#color').addEventListener('input', (e)=> setColor(e.target.value));
+  $('#addSwatch').addEventListener('click', ()=> addSwatch($('#color').value));
+  function addSwatch(hex){ const d = document.createElement('button'); d.className='swatch'; d.style.background = hex; d.setAttribute('title', hex); d.dataset.color = hex; d.addEventListener('click', ()=> setColor(hex)); $('#palette').appendChild(d); highlightSelectedSwatch(); }
+  function highlightSelectedSwatch(){ const hex = cssFromArgb(state.color); $$('#palette .swatch').forEach(s=> s.setAttribute('aria-selected', String(s.dataset.color===hex))); $('#colorLabel').textContent = hex; }
+  function buildPalette(){ $('#palette').innerHTML=''; START_COLORS.forEach(addSwatch); highlightSelectedSwatch(); }
+  function setColor(argb){ state.color = typeof argb==='number'? argb : hexToArgb(argb); const hex = cssFromArgb(state.color); $('#color').value = hex; $('#colorLabel').textContent = hex; highlightSelectedSwatch(); }
+
+  // Rug size -> grid mapping
+  function applyRugSize(){ const units = $('#units').value; const w = Math.max(1, +$('#rugW').value); const h = Math.max(1, +$('#rugH').value); const cpi = clamp(+$('#cpi').value, 2, 32); state.rug = { units, w, h, cpi }; // take the larger dimension to set a square grid that contains it
+    const maxLenIn = units==='in' ? Math.max(w,h) : Math.max(w,h)/2.54; let n = Math.round(maxLenIn * cpi); n = clamp(n, 32, 384); $('#gridSize').value = n; setGridSize(n); toast(`Applied ${w}×${h} ${units}, ${cpi} cells/in → grid ${n}×${n}`); }
+  $('#applySize').addEventListener('click', applyRugSize);
+  $$('.preset').forEach(btn=> btn.addEventListener('click', ()=>{ $('#units').value='in'; $('#rugW').value = btn.dataset.w; $('#rugH').value = btn.dataset.h; applyRugSize(); }));
+
+  // --- Project persistence --------------------------------------------------
+  function saveProject(){ const payload = { v:2, cols:state.cols, rows:state.rows, cells: Array.from(state.cells), color: state.color, bg: { has: !!state.bg.img, opacity: state.bg.opacity, scale: state.bg.scale, offX: state.bg.offX, offY: state.bg.offY }, realism: state.realism, fibers: state.fibers, outlines: state.outlines, pile: state.pile, rug: state.rug }; try{ localStorage.setItem('tuftStudioProject', JSON.stringify(payload)); toast('Saved to browser storage'); } catch(err){ console.error(err); toast('Save failed (storage full?)'); } }
+  function loadProject(){ try{ const raw = localStorage.getItem('tuftStudioProject'); if(!raw) return toast('No project found'); const p = JSON.parse(raw); if(p.v<1||p.v>2) return toast('Unknown save format'); state.cols = p.cols; state.rows=p.rows; state.cells = Uint32Array.from(p.cells); state.color=p.color; state.realism = p.realism ?? state.realism; state.fibers = p.fibers ?? state.fibers; state.outlines = p.outlines ?? state.outlines; state.pile = p.pile ?? state.pile; state.rug = p.rug ?? state.rug; $('#gridSize').value = state.cols; $('#gridSizeOut').textContent = `${state.cols}×${state.rows}`; $('#realism').checked = state.realism; $('#outlines').checked = state.outlines; $('#fibers').value = state.fibers; $('#fiberOut').textContent = state.fibers; $('#pile').value = Math.round(state.pile*100); $('#pileOut').textContent = `${Math.round(state.pile*100)}%`; $('#units').value = state.rug.units; $('#rugW').value = state.rug.w; $('#rugH').value = state.rug.h; $('#cpi').value = state.rug.cpi; setColor(state.color); renderAll(); toast('Project loaded'); }catch(err){ console.error(err); toast('Load failed'); } }
+  function newProject(){ if(confirm('Start a new design? This clears the canvas (you can Save first).')){ state.cells.fill(0); state.undo=[]; state.redo=[]; renderAll(); }}
+
+  // --- Undo/Redo ------------------------------------------------------------
+  function undo(){ const op = state.undo.pop(); if(!op) return; for(let i=0;i<op.indices.length;i++){ state.cells[op.indices[i]] = op.before[i]; } state.redo.push(op); renderAll(); }
+  function redo(){ const op = state.redo.pop(); if(!op) return; for(let i=0;i<op.indices.length;i++){ state.cells[op.indices[i]] = op.after[i]; } state.undo.push(op); renderAll(); }
+
+  // --- Export ---------------------------------------------------------------
+  function exportPNG(){ const scale = 8; const w = state.cols*scale, h = state.rows*scale; const out = document.createElement('canvas'); out.width = w; out.height = h; const c = out.getContext('2d', {alpha:false}); c.fillStyle = '#ffffff'; c.fillRect(0,0,w,h); for(let y=0;y<state.rows;y++){ for(let x=0;x<state.cols;x++){ const a = state.cells[idx(x,y)]; if(a===0) continue; c.fillStyle = argbToCss(a); c.fillRect(x*scale, y*scale, scale, scale); // tiny fiber speckle
+      const seed = (x*73856093 ^ y*19349663)>>>0; const dots = Math.max(1, Math.floor(scale/2)); for(let i=0;i<dots;i++){ const rx = (seed + i*97) % scale; const ry = (seed>>>i) % scale; c.fillStyle = i%2? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'; c.fillRect(x*scale+rx, y*scale+ry, 1, 1); } } } out.toBlob((blob)=>{ const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download = `tuft-design-${state.cols}x${state.rows}.png`; a.click(); URL.revokeObjectURL(url); }, 'image/png'); toast('Exported PNG'); }
+
+  function exportJSON(){ const used = usedPalette(); const data = { cols:state.cols, rows:state.rows, palette: used, rug: state.rug }; const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='tuft-design-metadata.json'; a.click(); URL.revokeObjectURL(url); }
+
+  function usedPalette(){ const seen = new Set(); for(let i=0;i<state.cells.length;i++){ const c = state.cells[i]; if(c!==0) seen.add(cssFromArgb(c)); } return Array.from(seen); }
+
+  // --- Background image import ---------------------------------------------
+  $('#bgFile').addEventListener('change', (e)=>{ const file = e.target.files?.[0]; if(!file) return; const img = new Image(); img.onload = ()=>{ state.bg.img = img; // fit image into canvas area
+      const maxSide = Math.min(canvas.width, canvas.height); const scaleW = (maxSide*0.85) / img.naturalWidth; const scaleH = (maxSide*0.85) / img.naturalHeight; state.bg.scale = Math.min(scaleW, scaleH); state.bg.offX = 0; state.bg.offY = 0; renderAll(); toast('Stencil loaded'); }; img.src = URL.createObjectURL(file); });
+  $('#bgOpacity').addEventListener('input', (e)=>{ state.bg.opacity = (+e.target.value)/100; $('#bgOpacityOut').textContent = `${e.target.value}%`; renderAll(); });
+  $('#clearBg').addEventListener('click', ()=>{ state.bg.img=null; renderAll(); });
+
+  // --- Buttons --------------------------------------------------------------
+  $('#exportBtn').addEventListener('click', exportPNG);
+  $('#saveBtn').addEventListener('click', saveProject);
+  $('#loadBtn').addEventListener('click', loadProject);
+  $('#newBtn').addEventListener('click', newProject);
+  $('#helpBtn').addEventListener('click', showHelp);
+  $('#emailBtn').addEventListener('click', composeEmail);
+
+  function showHelp(){
+    alert(`Tuft Studio — Shortcuts
+
+B: Brush
+E: Eraser
+I: Eyedropper
+G: Toggle grid
+Space + drag: Pan
+Mouse wheel (with Ctrl/Cmd): Zoom
+Ctrl/Cmd+Z: Undo
+Y or Shift+Z: Redo
+Ctrl/Cmd+S: Save to browser
+Ctrl/Cmd+E: Export PNG (or use the button)
+
+Rug Size: set inches/cm and cells per inch (detail). Use presets for quick starts.`);
+  }
+
+  function visualTest(){ beginStroke(); const col = state.color; setColor('#d4af37'); for(let t=0;t<Math.min(state.cols, state.rows); t++){ setCell(t,t,state.color); setCell(state.cols-1-t,t,state.color); } commitStroke(); renderAll(); setColor(col); toast('Drew a visible gold X. If you can see it, painting works.'); }
+
+  // Request email composer (mailto)
+  function composeEmail(){
+    const to = 'orders@letsgeauxcreate.com';
+    const subject = `Rug Request — ${state.rug.w}×${state.rug.h} ${state.rug.units} — Grid ${state.cols}×${state.rows}`;
+    const palette = usedPalette();
+    const bodyLines = [
+      `Hi Let’s Geaux Create team,`,
+      ``,
+      `I designed a rug in Tuft Studio and would like a quote.`,
+      ``,
+      `Rug Size: ${state.rug.w}×${state.rug.h} ${state.rug.units} (detail: ${state.rug.cpi} cells/in)`,
+      `Grid: ${state.cols}×${state.rows}`,
+      `Colors used: ${palette.length? palette.join(', '): 'not specified'}`,
+      `Notes:`,
+      `- See attached PNG export of my design.`,
+      `- Optional: I can share the design JSON if needed for production.`,
+      ``,
+      `Thanks!`
+    ];
+    const mailto = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('
+'))}`;
+    window.location.href = mailto;
+    toast('Opening your email client. Attach your exported PNG before sending.');
+  }
+
+  // Init ---------------------------------------------------------------------
+  function init(){ buildPalette(); setBrushSize(DEFAULTS.brushSize); setPile(DEFAULTS.pile*100); setGridAlpha(DEFAULTS.gridAlpha); setZoom(DEFAULTS.zoom); setGridSize(DEFAULTS.cols); setTool('brush'); setColor(state.color); fitAndRender(); }
+  window.addEventListener('resize', fitAndRender);
+  init();
+})();
+</script>
+</body>
+</html>

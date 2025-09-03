@@ -1,0 +1,107 @@
+/*
+  Style override for the design studio (Tuft Studio) page. This file
+  redefines the CSS custom properties used in the original canvas
+  application to adopt a light, modern palette inspired by Apple’s
+  interfaces. Simply linking this file after the existing <style>
+  section in studio.html will override the variables and update
+  colours throughout the app.
+*/
+
+:root {
+  --bg:      #f5f5f7;
+  --panel:   #ffffff;
+  --muted:   #f0f0f3;
+  --text:    #1d1d1f;
+  --sub:     #6e6e73;
+  --acc:     #0071e3;
+  --acc-2:   #5ac8fa;
+  --border:  #d2d2d7;
+  --shadow:  0 4px 12px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* Override dark backgrounds from the original application for a light theme */
+body {
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+header {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.app {
+  background-color: var(--bg);
+}
+
+aside {
+  background-color: var(--panel);
+  border-right: 1px solid var(--border);
+}
+
+.group {
+  background-color: var(--muted);
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+}
+
+/* Keep the design canvas dark to provide contrast for drawing */
+.canvas-wrap {
+  background-color: #141416;
+}
+
+button {
+  background-color: var(--muted);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+button:hover {
+  background-color: var(--acc-2);
+  color: var(--text);
+}
+
+button.primary {
+  background: linear-gradient(180deg, rgba(0,113,227,0.22), rgba(0,113,227,0.12));
+  border-color: #4b6da6;
+  color: var(--text);
+}
+
+button.primary:hover {
+  background: linear-gradient(180deg, rgba(0,113,227,0.32), rgba(0,113,227,0.22));
+}
+
+/* Lighten canvas backgrounds */
+canvas {
+  background-color: #141416 !important;
+}
+
+/* Global typography for studio */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif;
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+header {
+  border-color: var(--border);
+  background: linear-gradient(180deg, rgba(0,113,227,0.08), transparent 70%);
+}
+
+.brand .dot {
+  background: var(--acc);
+  box-shadow: 0 0 0 6px rgba(0, 113, 227, 0.15);
+}
+
+button.primary {
+  background: linear-gradient(180deg, rgba(0,113,227,0.22), rgba(0,113,227,0.12));
+  border-color: #4b6da6;
+}
+
+button.primary:hover {
+  background: linear-gradient(180deg, rgba(0,113,227,0.32), rgba(0,113,227,0.22));
+}
+
+a.link {
+  color: var(--acc);
+}

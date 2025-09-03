@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Design Studio — Let’s Geaux Create</title>
+  <meta name="description" content="Design your own tufted rug using our interactive studio. Plan your layout, choose colours and export your design." />
+  <!-- Use the same stylesheet as the main site for consistency -->
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Additional styles for the studio page */
+    .studio-iframe {
+      padding: 2rem 0;
+      background-color: var(--color-muted);
+      min-height: calc(100vh - 200px);
+    }
+    .studio-iframe iframe {
+      width: 100%;
+      min-height: 80vh;
+      border: none;
+      border-radius: var(--radius);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+      background: #0b0b0c; /* match the dark theme of the studio */
+    }
+    .studio-note {
+      margin-top: 1rem;
+      font-size: 0.9rem;
+      color: var(--color-subtle);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container">
+      <a href="index.html" class="logo">Let’s Geaux Create</a>
+      <nav class="nav">
+        <a href="index.html">Home</a>
+        <a href="studio.html">Design Studio</a>
+        <a href="shop.html">Shop</a>
+        <a href="https://letsgeauxcreate.etsy.com" target="_blank" rel="noopener">Etsy</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Studio embed -->
+  <section class="studio-iframe">
+    <div class="container">
+      <iframe src="game.html" title="Tuft Studio" allowfullscreen></iframe>
+      <p class="studio-note">Use our interactive studio to plan your rug. When you’re ready to order, return here or visit our Etsy shop.</p>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer id="contact" class="site-footer">
+    <div class="container">
+      <p>© <span id="currentYearStudio"></span> Let’s Geaux Create — All rights reserved.</p>
+      <div class="footer-links">
+        <a href="mailto:orders@letsgeauxcreate.com">orders@letsgeauxcreate.com</a>
+        <a href="https://instagram.com/letsgeauxcreate" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://letsgeauxcreate.etsy.com" target="_blank" rel="noopener">Etsy Shop</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Update current year in the footer
+    document.getElementById('currentYearStudio').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

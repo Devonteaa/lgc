@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Let’s Geaux Create — Premium Tufted Rugs</title>
+  <meta name="description" content="Custom hand‑tufted rugs inspired by your imagination. Start designing your own or shop ready‑made designs.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Site header -->
+  <header class="site-header">
+    <div class="container">
+      <a href="index.html" class="logo">Let’s Geaux Create</a>
+      <nav class="nav">
+        <a href="index.html">Home</a>
+        <a href="studio.html">Design Studio</a>
+        <a href="shop.html">Shop</a>
+        ##<a href="https://letsgeauxcreate.etsy.com" target="_blank" rel="noopener">Etsy</a>##
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero section -->
+  <section class="hero" style="background-image: url('images/hero.png');">
+    <div class="hero-overlay">
+      <h1>Bring Your Idea to Life</h1>
+      <p>Transform your artwork, logo or imagination into a premium hand‑tufted rug.</p>
+      <div class="hero-actions">
+        <a href="#quote" class="btn btn-primary">Get a Quote</a>
+        <a href="studio.html" class="btn btn-secondary">Design Studio</a>
+        <a href="shop.html" class="btn btn-secondary">Shop Now</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features section -->
+  <section class="features">
+    <div class="container grid">
+      <div class="feature">
+        <div class="icon" aria-hidden="true">🎨</div>
+        <h3>Tailored for You</h3>
+        <p>We craft each rug from scratch based on your unique concept.</p>
+      </div>
+      <div class="feature">
+        <div class="icon" aria-hidden="true">🧵</div>
+        <h3>Built to Last</h3>
+        <p>Premium yarns and a reinforced backing ensure your rug stands the test of time.</p>
+      </div>
+      <div class="feature">
+        <div class="icon" aria-hidden="true">⚡</div>
+        <h3>Quick Turnaround</h3>
+        <p>Receive a personalised quote within 48 hours and clear timelines on production.</p>
+      </div>
+      <div class="feature">
+        <div class="icon" aria-hidden="true">🔒</div>
+        <h3>Secure Checkout</h3>
+        <p>Purchase ready‑made rugs with buyer protections via our Etsy shop.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gallery section -->
+  <section class="gallery">
+    <div class="container">
+      <h2>Inspiration Gallery</h2>
+      <p>Explore textures and patterns to inspire your own creation.</p>
+      <div class="gallery-grid">
+        <img src="images/geometric.png" alt="Geometric rug pattern">
+        <img src="images/swirl.png" alt="Vibrant swirl rug design">
+        <img src="images/texture.png" alt="Warm rug texture">
+      </div>
+    </div>
+  </section>
+
+  <!-- Quote form -->
+  <section id="quote" class="quote-form">
+    <div class="container">
+      <h2>Request a Quote</h2>
+      <p>Tell us about your project and we’ll get back to you with a price and timeline.</p>
+      <form id="quoteForm" action="mailto:orders@letsgeauxcreate.com" method="post" enctype="text/plain">
+        <div class="form-row">
+          <label for="name">Name</label>
+          <input type="text" id="name" name="Name" required>
+        </div>
+        <div class="form-row">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="Email" required>
+        </div>
+        <div class="form-row">
+          <label for="details">Project Details</label>
+          <textarea id="details" name="Details" rows="4" placeholder="Tell us about size, shape, colours and timeline…"></textarea>
+        </div>
+        <div class="form-row actions">
+          <button type="submit" class="btn btn-primary">Send Request</button>
+          <a href="https://letsgeauxcreate.etsy.com" target="_blank" rel="noopener" class="btn btn-secondary">Shop Ready‑Made</a>
+        </div>
+        <p class="small">Attaching reference artwork? You can attach it directly in your email client after pressing send.</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer id="contact" class="site-footer">
+    <div class="container">
+      <p>© <span id="currentYear"></span> Let’s Geaux Create — All rights reserved.</p>
+      <div class="footer-links">
+        <a href="mailto:orders@letsgeauxcreate.com">orders@letsgeauxcreate.com</a>
+        <a href="https://instagram.com/letsgeauxcreate" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://letsgeauxcreate.etsy.com" target="_blank" rel="noopener">Etsy Shop</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Populate current year in footer
+    document.getElementById('currentYear').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

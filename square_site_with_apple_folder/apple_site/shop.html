@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shop – Let’s Geaux Create</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Shared styles for dynamic catalog grid/cards/buttons (subfolder-safe) -->
+  <link rel="stylesheet" href="assets/styles.css">
+  <meta name="description" content="Browse and purchase our ready‑made hand‑tufted rugs. Each rug is crafted with care and ships worldwide.">
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container">
+      <a href="index.html" class="logo">Let’s Geaux Create</a>
+      <nav class="nav">
+        <a href="index.html">Home</a>
+        <a href="studio.html">Design Studio</a>
+        <a href="shop.html">Shop</a>
+        <a href="https://letsgeauxcreate.etsy.com" target="_blank" rel="noopener">Etsy</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Intro -->
+  <section class="shop-intro">
+    <div class="container">
+      <h1>Shop Our Rugs</h1>
+      <p>Order our hand‑crafted rugs directly. Each purchase is made‑to‑order and ships worldwide.</p>
+    </div>
+  </section>
+
+  <!-- Product listing (dynamic Square catalog embed) -->
+  <section class="products">
+    <div class="container section">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;">
+        <h1 style="margin:0">Shop</h1>
+        <div style="display:flex;gap:12px;align-items:center;">
+          <div id="status" class="status">Loading inventory…</div>
+          <span id="apiHealth" class="pill"></span>
+        </div>
+      </div>
+      <div class="toolbar" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px">
+        <input id="q" class="input" placeholder="Search products…"/>
+        <select id="sort" class="select">
+          <option value="name-asc">Name A–Z</option>
+          <option value="name-desc">Name Z–A</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+        </select>
+        <button id="refreshBtn" class="button">Refresh</button>
+        <span id="refreshed" class="pill"></span>
+      </div>
+      <div id="grid" class="grid" style="margin-top:12px"></div>
+      <!-- Fallback static products: shown only if the live catalog fails or is empty -->
+      <div id="fallbackProducts" class="products-grid" style="margin-top:12px; display:none;">
+        <div class="product-card">
+          <img src="images/geometric.png" alt="Geometric rug pattern">
+          <h3>Geometric Rug</h3>
+          <p class="price">Price shown at checkout</p>
+          <a href="https://square.link/u/IEQsvEWB" class="btn btn-primary" target="_blank" rel="noopener">Buy Now</a>
+        </div>
+        <div class="product-card">
+          <img src="images/swirl.png" alt="Vibrant swirl rug design">
+          <h3>Swirl Rug</h3>
+          <p class="price">Price shown at checkout</p>
+          <a href="https://square.link/u/gYxcvnfA" class="btn btn-primary" target="_blank" rel="noopener">Buy Now</a>
+        </div>
+        <div class="product-card">
+          <img src="images/texture.png" alt="Warm rug texture">
+          <h3>Cozy Rug</h3>
+          <p class="price">Price shown at checkout</p>
+          <a href="https://square.link/u/M9Z3NLHU" class="btn btn-primary" target="_blank" rel="noopener">Buy Now</a>
+        </div>
+        <div class="product-card">
+          <img src="images/handmade1.png" alt="Handmade rug with pastel geometric pattern">
+          <h3>Handmade Rug 1</h3>
+          <p class="price">Price shown at checkout</p>
+          <a href="https://square.link/u/JOWHSfdM" class="btn btn-primary" target="_blank" rel="noopener">Buy Now</a>
+        </div>
+        <div class="product-card">
+          <img src="images/handmade2.png" alt="Handmade rug with vibrant swirl pattern">
+          <h3>Handmade Rug 2</h3>
+          <p class="price">Price shown at checkout</p>
+          <a href="https://square.link/u/ngq1Ogcc" class="btn btn-primary" target="_blank" rel="noopener">Buy Now</a>
+        </div>
+      </div>
+      <noscript>
+        <p>Please enable JavaScript to view the shop.</p>
+      </noscript>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer id="contact" class="site-footer">
+    <div class="container">
+      <p>© <span id="currentYearShop"></span> Let’s Geaux Create — All rights reserved.</p>
+      <div class="footer-links">
+        <a href="mailto:orders@letsgeauxcreate.com">orders@letsgeauxcreate.com</a>
+        <a href="https://instagram.com/letsgeauxcreate" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://letsgeauxcreate.etsy.com" target="_blank" rel="noopener">Etsy Shop</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Set current year in footer
+    document.getElementById('currentYearShop').textContent = new Date().getFullYear();
+  </script>
+  <!-- Load dynamic catalog/shop integration (subfolder-safe) -->
+  <script src="scripts/shop.js"></script>
+  <!-- Optional: show API/Config health to aid debugging -->
+  <script src="scripts/status.js"></script>
+  <script>
+    // Fallback visibility helper: if grid stays empty briefly, reveal static cards.
+    (function(){
+      var grid = document.getElementById('grid');
+      var fb = document.getElementById('fallbackProducts');
+      if(!grid || !fb) return;
+      try{
+        var obs = new MutationObserver(function(){
+          if(grid.children.length>0){ grid.style.display='grid'; fb.style.display='none'; }
+        });
+        obs.observe(grid,{childList:true});
+      }catch(e){}
+      setTimeout(function(){ if(grid.children.length===0){ grid.style.display='none'; fb.style.display='grid'; } }, 2500);
+    })();
+  </script>
+</body>
+</html>

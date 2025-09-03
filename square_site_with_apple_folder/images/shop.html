@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Shop — Let’s Geaux Create</title>
+  <link rel="stylesheet" href="/assets/styles.css"/>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="/" class="brand">Let’s Geaux Create</a>
+      <nav class="links"><a href="/">Home</a><a class="active" href="/shop.html">Shop</a></nav>
+    </div>
+  </header>
+
+  <main class="container section">
+    <div class="shop-header" style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;">
+      <h1>Shop</h1>
+      <div id="status" class="status">Loading inventory…</div>
+    </div>
+    <div class="toolbar" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px">
+      <input id="q" class="input" placeholder="Search products…"/>
+      <select id="sort" class="select">
+        <option value="name-asc">Name A–Z</option>
+        <option value="name-desc">Name Z–A</option>
+        <option value="price-asc">Price: Low to High</option>
+        <option value="price-desc">Price: High to Low</option>
+      </select>
+      <button id="refreshBtn" class="button">Refresh</button>
+      <span id="refreshed" class="pill"></span>
+    </div>
+    <div id="grid" class="grid"></div>
+  </main>
+
+  <footer class="footer"><div class="container"><p>© <span id="year"></span> Let’s Geaux Create</p></div></footer>
+  <script src="scripts/shop.js"></script>
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  <script src="/scripts/status.js"></script>
+</body>
+</html>
